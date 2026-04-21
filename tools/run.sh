@@ -1,4 +1,4 @@
-source /home/user/envs/mineru/bin/activate
+# source /home/user/envs/mineru/bin/activate
 # source /home/user/envs/swift/bin/activate
 
 # 视频描述 / 处理预热

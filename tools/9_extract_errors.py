@@ -9,7 +9,7 @@ import argparse, json
 from collections import defaultdict
 from pathlib import Path
 
-DATA_ROOT = Path('/srv/storage/DATAS/wiki_videos')
+from config import DATA_ROOT
 HARD_ALL  = Path(__file__).parent / "hard_all.jsonl"
 
 
