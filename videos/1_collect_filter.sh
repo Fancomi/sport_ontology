@@ -24,7 +24,7 @@
 #     thumbs/{id}.jpg         ← 缩略图
 #     filtered.jsonl          ← VLM 筛选 → 阶段二输入
 #
-# 用法: bash run.sh [search|channels|diverse|datasets|process|thumbs|vlm|all]
+# 用法: bash 1_collect_filter.sh [search|channels|diverse|datasets|process|thumbs|vlm|all]
 # ══════════════════════════════════════════════════════════════
 set -e
 cd "$(dirname "$0")"
@@ -41,25 +41,25 @@ echo "══════ 阶段一: URL 采集 + 筛选 (step=$STEP) ═══�
 
 run_crawl() {
     echo "[1/4] 采集..."
-    python3 crawl.py datasets
-    python3 crawl.py search 2>/dev/null &
-    python3 crawl.py channels 2>/dev/null &
-    python3 crawl.py diverse 2>/dev/null &
+    python3 1_1_crawl.py datasets
+    python3 1_1_crawl.py search 2>/dev/null &
+    python3 1_1_crawl.py channels 2>/dev/null &
+    python3 1_1_crawl.py diverse 2>/dev/null &
     wait
     echo "  done"
 }
 
 run_process() {
     echo "[2/4] 处理..."
-    python3 process.py merge
-    python3 process.py enrich
-    python3 process.py clean
+    python3 1_2_process.py merge
+    python3 1_2_process.py enrich
+    python3 1_2_process.py clean
     echo "  clean_videos: $(wc -l < results/clean_videos.jsonl) 条"
 }
 
 run_thumbs() {
     echo "[3/4] 缩略图..."
-    python3 fetch_thumbs.py --workers 500
+    python3 1_3_fetch_thumbs.py --workers 500
     echo "  done"
 }
 
@@ -67,15 +67,15 @@ run_vlm() {
     echo "[4/4] VLM 筛选..."
     export WORKERS=${WORKERS:-256}
     source ../vllm_deploy/detect_ports.sh
-    python3 filter_vlm.py $VLM --batch-size 5000
+    python3 1_4_filter_vlm.py $VLM --batch-size 5000
     echo "  filtered: $(wc -l < /srv/ontology/datas/videos/filtered.jsonl) 条"
 }
 
 case "$STEP" in
-    search)   python3 crawl.py search ;;
-    channels) python3 crawl.py channels ;;
-    diverse)  python3 crawl.py diverse ;;
-    datasets) python3 crawl.py datasets ;;
+    search)   python3 1_1_crawl.py search ;;
+    channels) python3 1_1_crawl.py channels ;;
+    diverse)  python3 1_1_crawl.py diverse ;;
+    datasets) python3 1_1_crawl.py datasets ;;
     process)  run_process ;;
     thumbs)   run_thumbs ;;
     vlm)      run_vlm ;;
@@ -86,7 +86,7 @@ case "$STEP" in
         run_vlm
         ;;
     *)
-        echo "用法: bash run.sh [search|channels|diverse|datasets|process|thumbs|vlm|all]"
+        echo "用法: bash 1_collect_filter.sh [search|channels|diverse|datasets|process|thumbs|vlm|all]"
         exit 1 ;;
 esac
 

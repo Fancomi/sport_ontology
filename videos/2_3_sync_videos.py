@@ -8,8 +8,8 @@
   - 默认只发送已通过 audit 的视频，并在成功后删除本地文件释放空间。
 
 用法:
-  SSHPASS='REDACTED' python3 sync_videos_rsync.py --loop --interval 300
-  SSHPASS='REDACTED' python3 sync_videos_rsync.py --dry-run --max-files 20
+  SSHPASS='REDACTED' python3 2_3_sync_videos.py --loop --interval 300
+  SSHPASS='REDACTED' python3 2_3_sync_videos.py --dry-run --max-files 20
 """
 import argparse
 import os
@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-import config
+from lib import config
 
 VIDEO_EXTS = {".mp4", ".webm", ".mkv"}
 DEFAULT_REMOTE = "user@node.example.invalid"
@@ -340,7 +340,7 @@ def main():
     if args.password:
         env["SSHPASS"] = args.password
     if not env.get("SSHPASS"):
-        raise SystemExit("请设置 SSHPASS 环境变量，例如: SSHPASS='REDACTED' python3 sync_videos_rsync.py")
+        raise SystemExit("请设置 SSHPASS 环境变量，例如: SSHPASS='REDACTED' python3 2_3_sync_videos.py")
 
     if not remote_prepare(args, env):
         raise SystemExit(1)

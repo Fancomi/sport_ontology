@@ -1,8 +1,8 @@
 """阶段二: 视频下载 (纯下载, 多机多进程并行)
 
 用法:
-  python3 pipeline.py --dl-workers 15 --total-shards 3 --shard-id 0
-  python3 pipeline.py --cleanup   # 同步黑名单 + 删除无效文件
+  python3 2_1_download.py --dl-workers 15 --total-shards 3 --shard-id 0
+  python3 2_1_download.py --cleanup   # 同步黑名单 + 删除无效文件
 """
 import argparse
 import json
@@ -18,11 +18,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import yt_dlp
 import cv2
 
-import importlib.util
+import sys
 _HERE = Path(__file__).resolve().parent
-_spec = importlib.util.spec_from_file_location("vconfig", _HERE / "config.py")
-config = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(config)
+sys.path.insert(0, str(_HERE))
+from lib import config
 
 logger = config.get_logger(__name__, "pipeline.log")
 

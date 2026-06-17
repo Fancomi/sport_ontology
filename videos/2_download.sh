@@ -5,9 +5,9 @@
 #
 # 前置: bash install_deno.sh (首次)
 # 用法:
-#   bash pipeline.sh [总分片数] [本进程编号]
-#   bash pipeline.sh 3 0    # 三机各一进程
-#   bash pipeline.sh        # 单机
+#   bash 2_download.sh [总分片数] [本进程编号]
+#   bash 2_download.sh 3 0    # 三机各一进程
+#   bash 2_download.sh        # 单机
 #
 # ══════════════════════════════════════════════════════════════
 cd "$(dirname "$0")"
@@ -26,7 +26,7 @@ if ! command -v deno >/dev/null 2>&1; then
 fi
 
 # 首次启动: 同步黑名单 + 从主节点拉取最新 filtered.jsonl (非主节点时)
-python3 pipeline.py --cleanup
+python3 2_1_download.py --cleanup
 LOCAL_IP=$(hostname -I | awk '{print $1}')
 if [[ "$LOCAL_IP" != "node.example.invalid" ]]; then
     curl -sf --connect-timeout 5 -o /srv/ontology/datas/videos/filtered.jsonl \
@@ -35,7 +35,7 @@ if [[ "$LOCAL_IP" != "node.example.invalid" ]]; then
 fi
 
 while true; do
-    python3 pipeline.py --dl-workers 50 --total-shards "$TOTAL" --shard-id "$RANK" 2>/dev/null
+    python3 2_1_download.py --dl-workers 50 --total-shards "$TOTAL" --shard-id "$RANK" 2>/dev/null
     echo "$(date '+%H:%M') 进程退出, 5分钟后重启..."
     sleep 300
 done

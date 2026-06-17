@@ -26,7 +26,8 @@ HTTP_ONLY_PROXIES = [
 DOWNLOAD_POOL = PROXY_POOL + HTTP_ONLY_PROXIES
 
 # === 路径 ===
-BASE = Path(__file__).parent
+# config.py 位于 videos/lib/ 下，BASE 指向其上层的 videos/ 目录
+BASE = Path(__file__).resolve().parent.parent
 RESULTS_DIR = BASE / "results"
 DOWNLOADS_DIR = BASE / "downloads"
 LOGS_DIR = BASE / "logs"

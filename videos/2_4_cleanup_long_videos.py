@@ -3,8 +3,8 @@
 默认 dry-run，只统计候选；加 --apply 后会先写 blacklist，再删除视频文件。
 
 用法:
-  python3 cleanup_long_videos.py --workers 32
-  python3 cleanup_long_videos.py --workers 32 --apply
+  python3 2_4_cleanup_long_videos.py --workers 32
+  python3 2_4_cleanup_long_videos.py --workers 32 --apply
 """
 import argparse
 import os
@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import cv2
 
 sys.path.insert(0, str(Path(__file__).parent))
-import config
+from lib import config
 
 VIDEOS_DIR = config.DATA_DIR / "videos"
 VIDEO_EXTS = {".mp4", ".webm", ".mkv"}

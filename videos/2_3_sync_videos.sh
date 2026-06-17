@@ -1,6 +1,6 @@
 #!/bin/bash
 # 阶段二: 将本地已完成且未进 blacklist 的视频逐条 rsync 到远端硬盘，成功后删除本地文件释放空间。
-# 用法: bash run_rsync.sh
+# 用法: bash 2_3_sync_videos.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -16,7 +16,7 @@ echo "══════ 阶段二: rsync 视频到远端硬盘 (interval=${INTE
 echo "目标: user@node.example.invalid:/srv/archive/datas/yt-dlp-downloads/videos"
 echo "策略: 发送本地已完成且未进 blacklist 的完整视频；发送成功后删除本地文件；不等待 audit"
 
-python3 sync_videos_rsync.py \
+python3 2_3_sync_videos.py \
   --loop \
   --interval "$INTERVAL" \
   --min-age "$MIN_AGE" \
