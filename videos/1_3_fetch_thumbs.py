@@ -1,6 +1,6 @@
 """下载缩略图 + 生成精简 meta，输出到指定目录
 
-用法: python3 fetch_thumbs.py [--workers 500] [--limit 0]
+用法: python3 1_3_fetch_thumbs.py [--workers 500] [--limit 0]
 
 输出:
   DATA_DIR/meta.jsonl      # 精简 meta
@@ -14,7 +14,9 @@ import threading
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-import config
+import sys
+sys.path.insert(0, str(Path(__file__).parent))
+from lib import config
 
 logger = config.get_logger(__name__, "fetch_thumbs.log")
 _lock = threading.Lock()

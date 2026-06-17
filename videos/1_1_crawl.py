@@ -1,11 +1,11 @@
 """采集模块 - 关键词搜索 / 频道爬取 / 多样性搜索 / 数据集获取
 
 用法:
-  python3 crawl.py search      # 关键词搜索
-  python3 crawl.py channels    # 频道爬取
-  python3 crawl.py diverse     # 多样性搜索
-  python3 crawl.py datasets    # 公开数据集
-  python3 crawl.py all         # 全部
+  python3 1_1_crawl.py search      # 关键词搜索
+  python3 1_1_crawl.py channels    # 频道爬取
+  python3 1_1_crawl.py diverse     # 多样性搜索
+  python3 1_1_crawl.py datasets    # 公开数据集
+  python3 1_1_crawl.py all         # 全部
 """
 import sys
 import csv
@@ -17,7 +17,10 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import yt_dlp
-import config
+
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+from lib import config
 
 logger = config.get_logger(__name__, "crawl.log")
 _lock = threading.Lock()
@@ -413,4 +416,4 @@ if __name__ == "__main__":
         run_channels()
         run_diverse()
     else:
-        print(f"用法: python3 crawl.py [search|channels|diverse|datasets|all]")
+        print(f"用法: python3 1_1_crawl.py [search|channels|diverse|datasets|all]")

@@ -2,11 +2,11 @@
 
 用法:
   source ../vllm_deploy/detect_ports.sh
-  python3 audit_videos.py $VLM [--workers 32] [--poll 30]
+  python3 2_2_audit_videos.py $VLM [--workers 32] [--poll 30]
 
 逻辑:
   - 每 --poll 秒扫描 videos/ 目录，找出未审核的完整视频（非 .part）
-  - 抽中位帧 base64 → VLM 图像审核（复用 filter_vlm 的 prompt）
+  - 抽中位帧 base64 → VLM 图像审核（复用 1_4_filter_vlm 的 prompt）
   - 通过: 记录进度，保留视频
   - 失败: 写 blacklist，删除视频文件，从 filtered.jsonl 剔除
 """
@@ -26,9 +26,9 @@ import cv2
 sys.path.insert(0, str(Path(__file__).parent.parent / "tools"))
 sys.path.insert(0, str(Path(__file__).parent))
 
-import config
-from llm_client import LLMClient, parse_ports
-from filter_vlm import SYSTEM, PROMPT
+from lib import config
+from llm_client import build_vlm_endpoints, call_vlm_raw, frames_to_img_bytes, parse_ports
+from lib.vlm_prompts import SYSTEM, PROMPT
 
 _lock = threading.Lock()
 
@@ -64,25 +64,22 @@ def extract_median_frame(video_path: Path, max_side: int = 480) -> str | None:
     return base64.b64encode(buf).decode() if ok else None
 
 
-def judge_video(video_path: Path, item: dict, client: LLMClient) -> tuple[bool, str]:
-    """抽帧 + VLM 判断，返回 (passed, reason)"""
+def judge_video(video_path: Path, item: dict, eps, pick_ep, release_ep) -> tuple[bool, str]:
+    """抽中位帧 + VLM 判断，返回 (passed, reason)。走共享 call_vlm_raw(raw httpx)。"""
     img_b64 = extract_median_frame(video_path)
     if not img_b64:
         return False, "extract_failed"
-    messages = [
-        {"role": "system", "content": SYSTEM},
-        {"role": "user", "content": [
-            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{img_b64}"}},
-            {"type": "text", "text": PROMPT.format(
-                title=item.get("title", ""), channel=item.get("channel", ""))},
-        ]},
-    ]
+    img_b = frames_to_img_bytes([img_b64])
+    prompt = PROMPT.format(title=item.get("title", ""), channel=item.get("channel", ""))
+    i = pick_ep()
     try:
-        resp = client.chat(messages, max_tokens=8, temperature=0)
+        resp = call_vlm_raw(eps[i], img_b, prompt, system=SYSTEM, max_tokens=8)
         passed = bool(resp and "是" in resp[:5])
         return passed, resp or "empty"
     except Exception as e:
         return False, f"error:{e}"
+    finally:
+        release_ep(i)
 
 
 def remove_from_filtered(reject_ids: set):
@@ -124,9 +121,22 @@ def scan_pending(done: set, blacklist: set) -> list[Path]:
     ]
 
 
-def run(workers: int, poll: int, client: LLMClient):
+def run(workers: int, poll: int, eps):
     done = config.read_lines(PROGRESS)
     blacklist = config.load_blacklist()
+
+    # least-inflight 端点路由（线程安全）
+    inflight = [0] * len(eps)
+    ep_lock = threading.Lock()
+
+    def pick_ep():
+        with ep_lock:
+            i = inflight.index(min(inflight)); inflight[i] += 1
+        return i
+
+    def release_ep(i):
+        with ep_lock:
+            inflight[i] = max(0, inflight[i] - 1)
 
     # 加载 filtered 的 meta 索引（用于 VLM prompt 的 title/channel）
     meta_map = {}
@@ -154,7 +164,8 @@ def run(workers: int, poll: int, client: LLMClient):
         start = time.time()
 
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            futs = {pool.submit(judge_video, p, meta_map.get(p.stem, {}), client): p
+            futs = {pool.submit(judge_video, p, meta_map.get(p.stem, {}),
+                                eps, pick_ep, release_ep): p
                     for p in pending}
             for fut in as_completed(futs):
                 vpath = futs[fut]
@@ -199,9 +210,12 @@ def main():
     args = parser.parse_args()
 
     ports = parse_ports(args.port)
-    client = LLMClient(backend="local", host=args.host, port=ports,
-                       max_tokens=8, temperature=0, think=args.think)
-    run(args.workers, args.poll, client)
+    # raw httpx 端点；max_conn 放开连接池上限，覆盖 workers 并发
+    eps = build_vlm_endpoints(args.host, ports, think=args.think,
+                              max_conn=args.workers + 16)
+    if not eps:
+        sys.exit("无可用 VLM 端点")
+    run(args.workers, args.poll, eps)
 
 
 if __name__ == "__main__":

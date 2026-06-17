@@ -11,9 +11,9 @@
   - Pipeline 模式: 6.5 videos/s → 46.5万视频约 ~20h
 
 用法:
-  SSHPASS='REDACTED' python3 run_scene_split.py
-  SSHPASS='REDACTED' python3 run_scene_split.py --batch-size 300 --dry-run
-  SSHPASS='REDACTED' nohup python3 run_scene_split.py > logs/scene_split.log 2>&1 &
+  SSHPASS='REDACTED' python3 3_1_scene_split.py
+  SSHPASS='REDACTED' python3 3_1_scene_split.py --batch-size 300 --dry-run
+  SSHPASS='REDACTED' nohup python3 3_1_scene_split.py > logs/scene_split.log 2>&1 &
 """
 import argparse
 import os
@@ -240,7 +240,7 @@ def push_batch(shm_out: str, workers_push: int = 4) -> tuple[int, float]:
     if failed:
         print(f"    [WARN] push: {failed}/{len(chunks)} chunks failed", flush=True)
 
-    # 追加到审核队列（供 run_audit_splits.py 消费，无需列远端目录）
+    # 追加到审核队列（供 3_2_audit_splits.py 消费，无需列远端目录）
     with open(SPLIT_QUEUE, "a") as f:
         f.writelines(name + "\n" for name in out_files)
 
@@ -393,7 +393,7 @@ def main():
     SCENE_THRESHOLD = args.scene_threshold
 
     if not os.environ.get("SSHPASS"):
-        print("请设置 SSHPASS: SSHPASS='REDACTED' python3 run_scene_split.py")
+        print("请设置 SSHPASS: SSHPASS='REDACTED' python3 3_1_scene_split.py")
         sys.exit(1)
 
     run_pipeline(args)

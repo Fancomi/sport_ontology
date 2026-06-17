@@ -1,10 +1,10 @@
 """处理模块 - meta 补全 / 合并去重 / 清洗过滤
 
 用法:
-  python3 process.py enrich    # oEmbed 补全 meta
-  python3 process.py merge     # 合并所有来源
-  python3 process.py clean     # 清洗过滤
-  python3 process.py all       # enrich → merge → clean
+  python3 1_2_process.py enrich    # oEmbed 补全 meta
+  python3 1_2_process.py merge     # 合并所有来源
+  python3 1_2_process.py clean     # 清洗过滤
+  python3 1_2_process.py all       # enrich → merge → clean
 """
 import sys
 import json
@@ -14,7 +14,9 @@ import threading
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-import config
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+from lib import config
 
 logger = config.get_logger(__name__, "process.log")
 _lock = threading.Lock()
@@ -191,4 +193,4 @@ if __name__ == "__main__":
         run_enrich()
         run_clean()
     else:
-        print("用法: python3 process.py [enrich|merge|clean|all]")
+        print("用法: python3 1_2_process.py [enrich|merge|clean|all]")

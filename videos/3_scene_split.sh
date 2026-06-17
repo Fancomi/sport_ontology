@@ -3,8 +3,8 @@
 # 场景切割 Pipeline 启动脚本
 # 从远端磁盘阵列拉视频 → 场景切割 → 推送切片回远端
 #
-# 用法: bash run_scene_split.sh
-# 后台: nohup bash run_scene_split.sh > logs/scene_split.log 2>&1 &
+# 用法: bash 3_scene_split.sh
+# 后台: nohup bash 3_scene_split.sh > logs/scene_split.log 2>&1 &
 # ══════════════════════════════════════════════════════════════
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -22,7 +22,7 @@ echo "视频源: user@node.example.invalid:/srv/archive/datas/yt-dlp-downloads/v
 echo "输出:   user@node.example.invalid:/srv/archive/datas/yt-dlp-downloads/videos_split"
 echo ""
 
-python3 run_scene_split.py \
+python3 3_1_scene_split.py \
     --batch-size 200 \
     --workers-pull 16 \
     --workers-split 32 \

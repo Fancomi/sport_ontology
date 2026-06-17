@@ -4,8 +4,8 @@
 双缓冲 pipeline: pull(N+1) 与 audit+delete(N) 并行执行。
 
 用法:
-  SSHPASS='REDACTED' python3 run_audit_splits.py
-  SSHPASS='REDACTED' nohup python3 run_audit_splits.py > logs/audit_splits.log 2>&1 &
+  SSHPASS='REDACTED' python3 3_2_audit_splits.py
+  SSHPASS='REDACTED' nohup python3 3_2_audit_splits.py > logs/audit_splits.log 2>&1 &
 """
 import argparse
 import base64
@@ -23,8 +23,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "tools"))
 sys.path.insert(0, str(Path(__file__).parent))
 
 import cv2
-from llm_client import LLMClient, parse_ports
-from filter_vlm import SYSTEM, PROMPT
+from llm_client import build_vlm_endpoints, call_vlm_raw, frames_to_img_bytes, parse_ports
+from lib.vlm_prompts import SYSTEM, PROMPT
 
 # ═══════════════════════════ 配置 ═══════════════════════════
 
@@ -113,8 +113,8 @@ def pull_batch(files: list[str], shm: str, workers=16) -> list[str]:
     return [f for f in os.listdir(shm) if f.endswith('.mp4')]
 
 
-def audit_one(path: str, client: LLMClient) -> bool:
-    """抽中位帧 → VLM 判断，返回是否通过。"""
+def audit_one(path: str, eps, pick_ep, release_ep) -> bool:
+    """抽中位帧 → VLM 判断，返回是否通过。走共享 call_vlm_raw(raw httpx)。"""
     null = os.open(os.devnull, os.O_WRONLY)
     saved = os.dup(2); os.dup2(null, 2)
     try:
@@ -132,19 +132,16 @@ def audit_one(path: str, client: LLMClient) -> bool:
     if s < 1.0:
         frame = cv2.resize(frame, (int(w*s), int(h*s)))
     _, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
-    img_b64 = base64.b64encode(buf).decode()
-    msgs = [
-        {"role": "system", "content": SYSTEM},
-        {"role": "user", "content": [
-            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{img_b64}"}},
-            {"type": "text", "text": PROMPT.format(title="", channel="")},
-        ]},
-    ]
+    img_b = frames_to_img_bytes([base64.b64encode(buf).decode()])
+    i = pick_ep()
     try:
-        resp = client.chat(msgs, max_tokens=8, temperature=0)
+        resp = call_vlm_raw(eps[i], img_b, PROMPT.format(title="", channel=""),
+                            system=SYSTEM, max_tokens=8)
         return bool(resp and "是" in resp[:5])
     except Exception:
         return True  # VLM 异常保守保留
+    finally:
+        release_ep(i)
 
 
 # ═══════════════════════════ 进度 ═══════════════════════════
@@ -162,10 +159,25 @@ def save_progress(names: list[str]):
 # ═══════════════════════════ Pipeline ═══════════════════════════
 
 def run(args):
-    client = LLMClient(backend="local", host=args.host, port=args.port,
-                       max_tokens=8, temperature=0)
-    n_ports = len(parse_ports(args.port))
+    ports = parse_ports(args.port)
+    n_ports = len(ports)
     concurrency = n_ports * args.per_port
+    # raw httpx 端点；max_conn 覆盖单端口并发
+    eps = build_vlm_endpoints(args.host, ports, max_conn=args.per_port + 16)
+    if not eps:
+        sys.exit("无可用 VLM 端点")
+    # least-inflight 端点路由（线程安全）
+    inflight = [0] * len(eps)
+    ep_lock = threading.Lock()
+
+    def pick_ep():
+        with ep_lock:
+            i = inflight.index(min(inflight)); inflight[i] += 1
+        return i
+
+    def release_ep(i):
+        with ep_lock:
+            inflight[i] = max(0, inflight[i] - 1)
 
     done = load_progress()
     print(f"═══ Audit Splits Pipeline ═══")
@@ -200,7 +212,8 @@ def run(args):
         def do_audit(_p=_pulled, _s=_shm_c):
             res = {}
             with ThreadPoolExecutor(max_workers=concurrency) as ex:
-                futs = {ex.submit(audit_one, os.path.join(_s, f), client): f for f in _p}
+                futs = {ex.submit(audit_one, os.path.join(_s, f),
+                                  eps, pick_ep, release_ep): f for f in _p}
                 for fut in as_completed(futs):
                     res[futs[fut]] = fut.result()
             rejects = [f for f, ok in res.items() if not ok]
@@ -264,7 +277,7 @@ def main():
     args = p.parse_args()
 
     if not os.environ.get("SSHPASS"):
-        sys.exit("请设置 SSHPASS: SSHPASS='REDACTED' python3 run_audit_splits.py")
+        sys.exit("请设置 SSHPASS: SSHPASS='REDACTED' python3 3_2_audit_splits.py")
     run(args)
 
 
