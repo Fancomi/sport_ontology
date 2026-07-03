@@ -27,6 +27,7 @@ PROXY_POOL = [
     "http://proxy.example.invalid:8128",
     "http://node.example.invalid:8128",
     "http://node.example.invalid:3128",
+    "http://node.example.invalid:8128",  # proxy-A 认证代理 (支持 HTTPS 隧道, 实测可拉 YouTube)
 ]
 # 纯 HTTP 代理 (不支持 HTTPS 隧道，仅用于下载非 HTTPS 资源如 S3)
 HTTP_ONLY_PROXIES = [
