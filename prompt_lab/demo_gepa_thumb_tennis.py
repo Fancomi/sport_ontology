@@ -226,7 +226,7 @@ def main():
                                 "source": "ducc"}, ensure_ascii=False)
     teacher = dspy.LM("anthropic/Opus 4.8",
                       api_base="https://gateway.example.invalid",
-                      api_key="REDACTED",
+                      api_key=os.environ["ONEAPI_API_KEY"],
                       temperature=1.0, max_tokens=8192,
                       extra_headers={"comate_custom_header": comate_header})
     dspy.configure(lm=student)
