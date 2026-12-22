@@ -5,14 +5,14 @@
 # ══════════════════════════════════════════════════════════════
 set -euo pipefail
 
-VENV=/srv/ontology/envs/dino
-WORKSPACE=/srv/ontology/workspace
+VENV="${DINO_VENV:-$HOME/envs/dino}"
+WORKSPACE="${WORKSPACE:-$HOME/workspace}"
 
 source "$VENV/bin/activate"
 
 # 代理 (装包需要)
-export http_proxy=http://proxy.example.invalid:8891
-export https_proxy=http://proxy.example.invalid:8891
+export http_proxy="${PIP_PROXY:-${http_proxy:-}}"
+export https_proxy="${PIP_PROXY:-${https_proxy:-}}"
 
 echo "══════ SceneDetect 环境配置 ══════"
 echo "Python: $(python --version)"

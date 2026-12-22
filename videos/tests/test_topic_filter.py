@@ -322,7 +322,7 @@ def test_run_channels_skips_off_topic_channels(monkeypatch, tmp_path):
     from lib.domains import load_domain
 
     if "yt_dlp" not in sys.modules:
-        sys.modules["yt_dlp"] = MagicMock()
+        monkeypatch.setitem(sys.modules, "yt_dlp", MagicMock())
     spec = importlib.util.spec_from_file_location(
         "crawl_topic_under_test", str(VIDEOS / "1_1_crawl.py"))
     crawl = importlib.util.module_from_spec(spec)

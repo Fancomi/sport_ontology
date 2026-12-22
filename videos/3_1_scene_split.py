@@ -818,7 +818,7 @@ def main():
     MIN_SEGMENT_SEC = args.min_seg
 
     if not os.environ.get("SSHPASS"):
-        print("请设置 SSHPASS 环境变量（由 tools/install_all.sh 写入的 .secrets.env 提供）")
+        print("请通过外部密钥管理工具设置 SSHPASS")
         sys.exit(1)
 
     if args.replace:

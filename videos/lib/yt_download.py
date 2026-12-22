@@ -22,51 +22,25 @@ from lib import config
 # 480p 上限 (与阶段二同一档, 换档会让新老数据分辨率不一致)
 FORMAT_480P = "bv*[height<=480]+ba/b[height<=480]/18/b"
 
-# cookie 源目录: origin/ 存**原件** (人工重登后覆盖这里, 只读不写), 引擎每次启动把原件
-# 拷一份到本目录作为**工作副本**再使用 —— yt-dlp 的 cookiefile 回写只能污染工作副本,
-# 原件永不被动 (实测事故 2026-08-12: 直接用源文件当 cookiefile, yt-dlp 回写把 LOGIN_INFO
-# 连同辅助 cookie 一起抹掉, 弱号从 70 行掉到 50 行)。
-COOKIE_DIR = Path(os.environ.get(
-    "YT_COOKIE_DIR", "/srv/ontology/datas/cookies"))
-COOKIE_ORIGIN_DIR = COOKIE_DIR / "origin"   # 原件 (只读)
-# 顺序即代理绑定顺序 (见 STICKY_PROXIES): 强号排前, 绑最挑剔的代理。
-# 实测账号×代理可用性矩阵 (2026-07-30):
-#   account1 (含 LOGIN_INFO): proxy-A / provider / provider 全部 ok
-#   account4      (无 LOGIN_INFO): proxy-A 撞 bot 墙, provider/8891 ok
-# 顺序写反时弱号会被绑到 proxy-A 上, 该账号的全部任务集体撞
-# "Sign in to confirm you're not a bot" (实测成功率从 99% 掉到 3%)。
-COOKIE_NAMES = [
-    "cookies_account1_origin.txt",
-    "cookies_account4_origin.txt",
-]
+def cookie_settings(proxies):
+    """只使用显式指定的原件，一次性副本由 _ephemeral_cookie 创建。"""
+    names = os.getenv("YT_COOKIE_NAMES", "").split()
+    if not names:
+        return [], []
+    if not os.getenv("YT_COOKIE_DIR"):
+        raise ValueError("配置 YT_COOKIE_NAMES 时必须指定 YT_COOKIE_DIR")
+    root = Path(os.environ["YT_COOKIE_DIR"]).expanduser() / "origin"
+    origins = []
+    for name in names:
+        src = root / name
+        if Path(name).name != name or src.is_symlink() or not src.is_file():
+            raise ValueError("请检查 YT_COOKIE_NAMES 和 YT_COOKIE_DIR/origin 下的源文件")
+        origins.append(src)
+    return origins, [proxies[i % len(proxies)] for i in range(len(origins))]
 
 
-def _sync_cookie_workspace() -> None:
-    """每次启动: 从 origin/ 原件拷一份到工作区, 覆盖被 yt-dlp 回写污染的工作副本。
-
-    原件是人工重登后的权威版本; 工作副本是运行时实际给 yt-dlp 的 (经 _ephemeral_cookie
-    再拷成一次性 jar, 但那层防护只保护工作副本, 不保护原件)。本函数保证工作副本始终
-    从最新的原件重建, 不被上一次运行的残留污染。
-    """
-    COOKIE_DIR.mkdir(parents=True, exist_ok=True)
-    for name in COOKIE_NAMES:
-        src = COOKIE_ORIGIN_DIR / name
-        dst = COOKIE_DIR / name
-        if src.exists():
-            shutil.copy2(src, dst)
-
-
-_sync_cookie_workspace()          # 模块导入即执行: 引擎任何入口都会先重建工作副本
-COOKIE_ORIGINS = [COOKIE_DIR / n for n in COOKIE_NAMES if (COOKIE_DIR / n).exists()]
-
-# cookie ↔ 代理 粘性绑定 (sticky session): YouTube 关联「账号在哪个 IP 活动」, 同一
-# cookie 从多个代理 IP 发请求会被判会话异常。故一账号始终从同一 IP 出, 且两账号用
-# 来源不同的代理, 最大化 IP 差异、互不干扰。
-STICKY_PROXIES = [
-    "http://node.example.invalid:8128",
-    "http://proxy.example.invalid:8188",
-]
-COOKIE_PROXY = [STICKY_PROXIES[i % len(STICKY_PROXIES)] for i in range(len(COOKIE_ORIGINS))]
+STICKY_PROXIES = config.PROXY_POOL
+COOKIE_ORIGINS, COOKIE_PROXY = cookie_settings(STICKY_PROXIES)
 
 # 认证必备 cookie: 缺其一即视为「未登录会话」, 拉长视频/受限视频会撞 bot 墙。
 _AUTH_COOKIES = ("LOGIN_INFO", "__Secure-1PSID", "SAPISID")
@@ -118,7 +92,7 @@ def _ephemeral_cookie(index: int):
     fd, tmp = tempfile.mkstemp(prefix=f"{_JAR_PREFIX}{index}_", suffix=".txt")
     os.close(fd)
     try:
-        shutil.copy2(src, tmp)
+        shutil.copyfile(src, tmp)  # 保留 mkstemp 的 0600 权限
         yield tmp
     finally:
         os.unlink(tmp) if os.path.exists(tmp) else None
@@ -151,8 +125,16 @@ class DLResult(NamedTuple):
 
 def proxy_label(proxy: str) -> str:
     """只取 host:port, 剥掉 user:pass@ 认证段, 避免密码写进日志。"""
-    hostport = proxy.split("//", 1)[-1].split("/")[0]
-    return hostport.rsplit("@", 1)[-1]
+    if not proxy:
+        return "direct"
+    from urllib.parse import urlsplit
+    try:
+        url = urlsplit(proxy)
+        if not url.hostname:
+            return "proxy"
+        return f"{url.hostname}:{url.port}" if url.port else url.hostname
+    except ValueError:
+        return "proxy"
 
 
 def downloaded_file(out_dir: Path, vid: str) -> Path | None:

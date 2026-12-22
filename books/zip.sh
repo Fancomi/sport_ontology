@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -e
 
-CSV="/srv/ontology/llm_infer/sport_ontology/books/data/book_review_remain_20260508_185423.csv"
-BOOK_MD="/srv/ontology/datas/book_md"
-OUT_DIR="/srv/ontology/datas"
+CSV="${BOOK_REVIEW_CSV:-$(dirname "$0")/data/book_review_remain_20260508_185423.csv}"
+BOOK_MD="${BOOKS_DIR:-$HOME/.local/share/sport_ontology/book_md}"
+OUT_DIR="${BOOK_OUT_DIR:-$(dirname "$BOOK_MD")}"
 DATE=$(date +%Y-%m-%d)
 ZIP="$OUT_DIR/books_full264_$DATE.zip"
 

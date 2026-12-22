@@ -5,7 +5,7 @@
 只通过真人在网球场对打的固定机位比赛画面 (业余/专业均可)。caption 聚焦赛场可见的
 击球、站位与网前情况。存储与羽毛球隔离 (tennis_videos)。
 """
-from lib.domains import Domain
+from lib.domains import Domain, storage
 from lib.domain_policies import build_court_match_policy
 from lib.thumb_content_policy import TENNIS_THUMB_CONTENT_POLICY
 
@@ -190,10 +190,7 @@ _THUMB_AUDIT_POLICY = TENNIS_THUMB_CONTENT_POLICY
 
 TENNIS = Domain(
     name="tennis",
-    local_data_dir="/srv/ontology/datas/tennis_videos",
-    remote_host="user@node.example.invalid",
-    remote_videos="/srv/archive/datas/yt-dlp-downloads/tennis_videos",
-    peer_urls=[],
+    **storage("tennis"),
     clean_max_duration=10800,      # 3 小时上限, 长视频交给 scene split 切段 (同羽毛球)
     clean_min_duration=10,
     purge_max_duration=10800.0,    # 放开超长删除阈值, 保留长比赛 (同羽毛球)

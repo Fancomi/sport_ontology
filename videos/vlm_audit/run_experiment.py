@@ -21,7 +21,7 @@ from llm_client import build_vlm_endpoints, parse_ports  # noqa: E402
 from representative_frame import representative_frame_from_stack, _resize  # noqa: E402
 import audit_stages as A  # noqa: E402
 
-CN100 = "/srv/ontology/llm_infer/llm_train/smoke_out/frame_check/canonical100"
+CN100 = os.path.expanduser(os.getenv("CN100_DIR") or "~/.local/share/sport_ontology/canonical100")
 EXP = os.path.join(_HERE, "_experiments")
 NEGATIVES = {"9uGbomnOApI_2", "Ffqz_nbe0mo_1", "mrTpGLyMboc_8", "0zg0MmFl2R8_19",
              "RrpZS_oX9QM_3", "Oxa8-kW8yyQ_17", "5a7fOvGOuAM_1", "rPJ88Oy4H8I_11", "4MdP56Mryrw_5"}

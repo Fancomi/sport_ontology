@@ -33,7 +33,7 @@ sys.path.insert(0, str(_VIDEOS))
 from lib import yt_download as dl          # noqa: E402  代理/失败分类复用
 
 # 默认代理 (与 channel_dump 同源)
-PROXY = os.environ.get("YT_PROXY", "http://proxy.example.invalid:8188")
+PROXY = dl.config.PROXY_POOL[0]
 TIMEOUT = 30          # 单站点 yt-dlp 探测超时 (秒)
 ARCHIVE_TIMEOUT = 60  # archive.org 元数据页慢 (实测 details 页 20s+), 单独放宽
 MAX_WORKERS = 6       # 并行探测数 (代理并发节制, 避免打爆单 IP)
@@ -122,11 +122,11 @@ def classify_dynamic(stderr: str, stdout: str) -> str:
 
 def probe_formats(url: str, proxy: str = PROXY) -> dict:
     """深度验证: 确认能否真拿到视频流 (--list-formats)。no_formats=真拉不到。"""
-    cmd = ["yt-dlp", "--proxy", proxy, "--skip-download", "--no-warnings",
+    cmd = ["yt-dlp", "--skip-download", "--no-warnings",
            "--list-formats", url]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT,
-                           env=os.environ.copy())
+                           env=dict(os.environ, http_proxy=proxy, https_proxy=proxy))
         out = r.stdout or ""
         fmt_lines = [l for l in out.splitlines() if l.strip() and "ID" not in l
                      and "format" not in l.lower()]
@@ -139,12 +139,12 @@ def probe_formats(url: str, proxy: str = PROXY) -> dict:
 
 def probe_one(url: str, proxy: str = PROXY, timeout: int = TIMEOUT) -> dict:
     """对单个 URL 跑 yt-dlp --skip-download, 返回 {status, title, duration, extractor}。"""
-    cmd = ["yt-dlp", "--proxy", proxy, "--skip-download", "--no-warnings",
+    cmd = ["yt-dlp", "--skip-download", "--no-warnings",
            "--print", "%(title)s|%(duration)s|%(extractor)s", url]
     t0 = time.time()
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
-                           env=os.environ.copy())
+                           env=dict(os.environ, http_proxy=proxy, https_proxy=proxy))
         out = r.stdout.strip()
         status = classify_dynamic(r.stderr, out)
         title, duration, extractor = (out.split("|") + ["", "", ""])[:3] if out else ("", "", "")
@@ -262,7 +262,7 @@ def bili_search(keyword: str, proxy: str = PROXY, page: int = 1) -> list[dict]:
     req = urllib.request.Request(url, headers={
         "User-Agent": "Mozilla/5.0", "Referer": "https://www.bilibili.com/"})
     opener = urllib.request.build_opener(
-        urllib.request.ProxyHandler({"http": proxy, "https": proxy}))
+        urllib.request.ProxyHandler({"http": proxy, "https": proxy} if proxy else {}))
     try:
         with opener.open(req, timeout=30) as resp:
             res = json.loads(resp.read().decode()).get("data", {}).get("result", [])
@@ -291,7 +291,7 @@ def _bili_dur(dur) -> int:
 
 def bili_quantify(proxy: str = PROXY) -> None:
     """多关键词搜索 B站羽毛球内容, 排除教学, 输出规模+时长分布+疑似完整比赛清单。"""
-    print(f"═══ B站羽毛球内容量化 (代理={proxy}) ═══", flush=True)
+    print(f"═══ B站羽毛球内容量化 (启用代理={bool(proxy)}) ═══", flush=True)
     matches, seen = {}, set()
     for kw in BILI_MATCH_KWS:
         res = bili_search(kw, proxy)
@@ -339,7 +339,7 @@ def main():
         print(f"未找到匹配 '{args.site}' 的站点", flush=True)
         sys.exit(1)
 
-    print(f"═══ 体育站点探索 (yt-dlp 代理={PROXY}) ═══", flush=True)
+    print(f"═══ 体育站点探索 (启用代理={bool(PROXY)}) ═══", flush=True)
     results = []
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         futs = {pool.submit(probe_site, dict(zip(("name", "url", "extractor", "match", "note"), s)),

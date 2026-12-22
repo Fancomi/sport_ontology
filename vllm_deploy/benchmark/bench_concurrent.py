@@ -24,7 +24,7 @@ ENDPOINTS = {
 }
 
 HOST = "127.0.0.1"
-VIDEO_PATH = "/srv/ontology/datas/Test/taiji.mp4"
+VIDEO_PATH = os.path.expanduser(os.getenv("BENCH_VIDEO") or "~/.local/share/sport_ontology/Test/taiji.mp4")
 TIMEOUT = 300
 BATCH_SIZES = [1, 8, 16, 32, 48, 64]
 

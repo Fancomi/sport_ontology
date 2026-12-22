@@ -6,12 +6,12 @@
 ## 环境
 
 ```bash
-source /srv/ontology/envs/dino/bin/activate
-cd /srv/ontology/llm_infer/sport_ontology/prompt_lab
+source "${DINO_VENV:-$HOME/envs/dino}/bin/activate"
+cd prompt_lab  # 从仓库根目录进入
 ```
 
 - Python 3.11 (dino venv), `dspy==3.2.1` (含 `gepa` 依赖), `litellm==1.91.0`, `openai==2.32.0`
-- 装包走内网源: `pip install dspy` (packages.example.invalid, 已配好)
+- 使用可信包源安装依赖；远端示例所需环境变量见[本机配置](../README.md#本机配置)。
 
 ## 本地模型端点 (OpenAI 兼容, curl `http://127.0.0.1:800X/v1/models` 探测)
 

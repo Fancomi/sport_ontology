@@ -10,7 +10,7 @@
 # 不论外部跑什么(sglang/分割/关键点/训练/SMPL/EGL …)均适用，换算法零改动。
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ACTIVATE=/srv/ontology/envs/dino/bin/activate
+ACTIVATE="${DINO_VENV:-$HOME/envs/dino}/bin/activate"
 LOG="${GPU_GUARD_LOG:-$SCRIPT_DIR/gpu_guard.log}"
 ROUND=30           # 一轮周期(秒)
 DRAIN=3            # SIGSTOP 后排空秒数(等在途 kernel 退出)

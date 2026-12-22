@@ -2,14 +2,12 @@
 # 安装 Deno + yt-dlp (YouTube 2026 signature challenge 依赖)
 set -e
 
-source /srv/ontology/envs/dino/bin/activate
-export https_proxy=http://proxy.example.invalid:8188
-export http_proxy=http://proxy.example.invalid:8188
+source "${DINO_VENV:-$HOME/envs/dino}/bin/activate"
 
 echo "[1/5] 安装 Deno..."
 curl -fsSL https://deno.land/install.sh | sh
 ln -sf ~/.deno/bin/deno /usr/local/bin/deno
-export PATH=/root/.deno/bin:$PATH
+export PATH="$HOME/.deno/bin:$PATH"
 
 echo "[2/5] 安装/更新 yt-dlp 官方版..."
 # 不安装 yt-dlp-ejs / yt-dlp-get-pot，它们在当前环境会触发 youtube+GetPOT 失败
@@ -28,9 +26,16 @@ PY
 command -v deno >/dev/null || { echo "ERROR: deno not in PATH"; exit 1; }
 
 echo "[4/5] YouTube 解签自检..."
-yt-dlp --proxy http://proxy.example.invalid:8188 \
+cookie_args=()
+if [[ -n ${YT_COOKIES_ORIGIN:-} ]]; then
+  jar=$(mktemp)
+  trap 'rm -f "$jar"' EXIT
+  cp "$YT_COOKIES_ORIGIN" "$jar"
+  cookie_args=(--cookies "$jar")
+fi
+http_proxy="${YT_PROXY:-${http_proxy:-}}" https_proxy="${YT_PROXY:-${https_proxy:-}}" yt-dlp \
   --remote-components ejs:github \
-  --cookies /srv/ontology/llm_infer/cookies_account4_origin.txt \
+  "${cookie_args[@]}" \
   -f "18/best[height<=480][ext=mp4]/best[height<=720]/best" \
   --skip-download --print "%(id)s %(format_id)s" \
   "https://www.youtube.com/watch?v=s_Rz4WvrGTc" | grep -q "s_Rz4WvrGTc 18" || {

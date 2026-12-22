@@ -53,10 +53,8 @@ def _fetch_oembed(video_id):
     attempts = min(_OEMBED_ATTEMPTS, len(pool)) or 1
     for n in range(attempts):
         proxy = pool[(hash(video_id) + n) % len(pool)]
-        handler = (urllib.request.ProxyHandler({"http": proxy, "https": proxy})
-                   if proxy else None)
-        opener = (urllib.request.build_opener(handler) if handler
-                  else urllib.request.build_opener())
+        handler = urllib.request.ProxyHandler({"http": proxy, "https": proxy} if proxy else {})
+        opener = urllib.request.build_opener(handler)
         try:
             req = urllib.request.Request(OEMBED_URL.format(vid=video_id),
                                          headers={"User-Agent": "Mozilla/5.0"})

@@ -45,13 +45,13 @@ echo "清理 torch compile 缓存..."
 rm -rf /root/.cache/vllm/torch_compile_cache
 echo "缓存已清理"
 
-MODEL=/srv/ontology/models/gemma-4-26B-A4B-it
-SHM_MODEL=/dev/shm/models/$(basename $MODEL)
+MODEL="${MODEL_DIR:-$HOME/models}/gemma-4-26B-A4B-it"
+SHM_MODEL=/dev/shm/models/$(basename "$MODEL")
 
 if [ ! -d "$SHM_MODEL" ]; then
     echo "首次启动：拷贝模型到 /dev/shm（约 49GB，仅需一次）..."
     mkdir -p /dev/shm/models
-    cp -r $MODEL $SHM_MODEL
+    cp -r "$MODEL" "$SHM_MODEL"
     echo "拷贝完成 → $SHM_MODEL"
 else
     echo "模型已在 /dev/shm，跳过拷贝"
@@ -61,7 +61,7 @@ MODEL=$SHM_MODEL
 for i in $(seq 0 $((NUM_INSTANCES - 1))); do
     PORT=$((PORT_START + i))
     # VLLM_PORT 指定内部端口扫描起点，每实例间隔 20，避免 race condition
-    VLLM_PORT=$((VLLM_PORT_START + i * 20)) CUDA_VISIBLE_DEVICES=$((GPU_START + i)) vllm serve $MODEL \
+    VLLM_PORT=$((VLLM_PORT_START + i * 20)) CUDA_VISIBLE_DEVICES=$((GPU_START + i)) vllm serve "$MODEL" \
         --gpu-memory-utilization 0.90 \
         --dtype bfloat16 \
         --kv-cache-dtype fp8 \

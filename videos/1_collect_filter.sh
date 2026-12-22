@@ -29,9 +29,7 @@
 set -e
 cd "$(dirname "$0")"
 
-source /srv/ontology/envs/dino/bin/activate
-export YT_PROXY=http://proxy.example.invalid:8188
-export GITHUB_PROXY=http://proxy.example.invalid:3231/
+source "${DINO_VENV:-$HOME/envs/dino}/bin/activate"
 export PYTHONWARNINGS=ignore
 unset http_proxy https_proxy
 

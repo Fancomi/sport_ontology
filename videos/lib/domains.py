@@ -7,6 +7,8 @@
 新增领域 = 在此加一个 Domain 实例并登记进 _REGISTRY, 无需改动任何脚本。
 """
 import os
+import re
+from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Callable, Optional, TYPE_CHECKING
 
@@ -19,7 +21,7 @@ class Domain:
     name: str
     # --- 存储 (本地大盘 / 远程阵列 / 多机 peer) ---
     local_data_dir: str            # 本地大盘根 (thumbs/videos/filtered.jsonl/captions)
-    remote_host: str               # 远程阵列 ssh, 如 user@node.example.invalid
+    remote_host: str               # 远程阵列 SSH 目标
     remote_videos: str             # 远程原始视频目录 (脚本自行拼 _split 得切片目录)
     peer_urls: list = field(default_factory=list)  # 多机同步 URL; 空 = 单机
     # --- 时长口径 (秒) ---
@@ -244,16 +246,24 @@ def _fitness_gate_thumb(a: dict) -> bool:
     return bool(a.get("has_person")) and bool(a.get("is_exercising"))
 
 
+def storage(name):
+    """领域共用存储根目录，peer 列表各自配置。SSH 脚本会拼接目标和路径。"""
+    folder = "videos" if name == "fitness" else f"{name}_videos"
+    local = Path(os.getenv("SPORT_DATA_ROOT") or "~/.local/share/sport_ontology").expanduser()
+    host = os.getenv("SPORT_REMOTE_HOST") or "unconfigured.invalid"
+    remote = os.getenv("SPORT_REMOTE_ROOT") or "/srv/videos"
+    if not re.fullmatch(r"(?:[\w.][\w.-]*@)?[\w][\w.-]*", host):
+        raise ValueError("SPORT_REMOTE_HOST 必须为 SSH 主机别名或 user@host")
+    if not re.fullmatch(r"/[\w./-]+", remote) or ".." in Path(remote).parts or not remote.strip("/."):
+        raise ValueError("SPORT_REMOTE_ROOT 必须是远程绝对目录")
+    return dict(local_data_dir=str(local / folder), remote_host=host,
+                remote_videos=str(Path(remote) / folder),
+                peer_urls=os.getenv(f"SPORT_{name.upper()}_PEERS", "").split())
+
+
 FITNESS = Domain(
     name="fitness",
-    local_data_dir="/srv/ontology/datas/videos",
-    remote_host="user@node.example.invalid",
-    remote_videos="/srv/archive/datas/yt-dlp-downloads/videos",
-    peer_urls=[
-        "http://node.example.invalid:8555/datas/videos",
-        "http://node.example.invalid:8555/datas/videos",
-        "http://node.example.invalid:8555/datas/videos",
-    ],
+    **storage("fitness"),
     clean_max_duration=600,
     clean_min_duration=10,
     purge_max_duration=480.0,

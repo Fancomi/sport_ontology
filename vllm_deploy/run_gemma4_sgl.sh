@@ -11,7 +11,7 @@
 #   bash run_gemma4_sgl.sh -p 8001 -g 0 -n 4 &     # 4 卡 (GPU0-3, port8001-8004)
 #   wait
 
-ENVS_DIR="${ENVS_DIR:-/srv/ontology/envs}"
+ENVS_DIR="${ENVS_DIR:-$HOME/envs}"
 
 usage() {
     echo "用法: bash $0 [选项]"
@@ -58,7 +58,7 @@ fi
 
 export PATH="$(dirname "$SGLANG_PYTHON"):${PATH}"
 
-MODEL=/srv/ontology/models/gemma-4-26B-A4B-it
+MODEL="${MODEL_DIR:-$HOME/models}/gemma-4-26B-A4B-it"
 SHM_MODEL=/dev/shm/models/$(basename "$MODEL")
 
 if [ ! -d "$SHM_MODEL" ]; then
@@ -94,4 +94,3 @@ done
 
 echo "全部 gemma4 (sglang) 实例已启动 (Ctrl+C 停止)"
 wait
-

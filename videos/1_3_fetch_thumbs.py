@@ -49,7 +49,7 @@ Outcome = namedtuple("Outcome", "status meta")
 def _http_get(url, proxy, timeout):
     """单次带代理的 GET (抽出成函数以便测试注入)。"""
     opener = urllib.request.build_opener(
-        urllib.request.ProxyHandler({"http": proxy, "https": proxy}))
+        urllib.request.ProxyHandler({"http": proxy, "https": proxy} if proxy else {}))
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     return opener.open(req, timeout=timeout).read()
 

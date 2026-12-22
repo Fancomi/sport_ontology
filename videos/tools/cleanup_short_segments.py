@@ -39,8 +39,7 @@ DELIV = config.DELIVERABLES_DIR
 
 REMOTE = config.DOMAIN.remote_host
 REMOTE_DIR = config.DOMAIN.remote_videos + "_split"
-SSH_OPTS = ("-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "
-            "-o Compression=no -o ConnectTimeout=10 -c aes128-gcm@openssh.com")
+SSH_OPTS = config.SSH_OPTS
 CAPTIONS_ROOT = str(config.DATA_DIR / "captions")
 MIN_DURATION = 1.0
 

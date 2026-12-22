@@ -4,7 +4,7 @@
 分解、说话头、白板 PPT、卡通动画、观众席、标题卡; 只通过真人在球场对打的
 固定机位比赛画面 (业余/专业均可)。caption 聚焦赛场可见的击球与站位信息。
 """
-from lib.domains import Domain
+from lib.domains import Domain, storage
 from lib.domain_policies import build_court_match_policy
 
 _BADMINTON_AUDIT_POLICY = build_court_match_policy(
@@ -110,10 +110,7 @@ _badminton_gate_thumb = _BADMINTON_AUDIT_POLICY.thumb_gate
 
 BADMINTON = Domain(
     name="badminton",
-    local_data_dir="/srv/ontology/datas/badminton_videos",
-    remote_host="user@node.example.invalid",
-    remote_videos="/srv/archive/datas/yt-dlp-downloads/badminton_videos",
-    peer_urls=[],                  # 先单机; 扩机时填 http://<ip>:8555/datas/badminton_videos
+    **storage("badminton"),
     clean_max_duration=10800,      # 3 小时上限, 长视频交给 scene split 切段
     clean_min_duration=10,
     purge_max_duration=10800.0,    # 放开超长删除阈值, 保留长比赛

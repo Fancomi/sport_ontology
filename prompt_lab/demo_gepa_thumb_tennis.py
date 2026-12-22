@@ -221,11 +221,9 @@ def main():
                       extra_body={"chat_template_kwargs": {"enable_thinking": False}})
     # oneapi 归因头: 值必须是合法 JSON, source 完整=ducc (litellm 客户端不会自动注入
     # ANTHROPIC_CUSTOM_HEADERS, 只有 proxy 服务端读它 -> 这里显式透传 extra_headers)
-    comate_header = json.dumps({"agentId": "ducc:user:operator",
-                                "username": "operator", "repo": "",
-                                "source": "ducc"}, ensure_ascii=False)
+    comate_header = json.dumps(json.loads(os.environ["ONEAPI_CUSTOM_HEADER"]))
     teacher = dspy.LM("anthropic/Opus 4.8",
-                      api_base="https://gateway.example.invalid",
+                      api_base=os.environ["ONEAPI_BASE_URL"],
                       api_key=os.environ["ONEAPI_API_KEY"],
                       temperature=1.0, max_tokens=8192,
                       extra_headers={"comate_custom_header": comate_header})
@@ -259,5 +257,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-
 

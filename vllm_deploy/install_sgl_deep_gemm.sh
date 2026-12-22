@@ -20,7 +20,7 @@ set -euo pipefail
 #   REFRESH_DEEPGEMM_BUILD=1 bash install_sgl_deep_gemm.sh # 重新编译
 # ============================================================
 
-ROOT="${ROOT:-/srv/ontology}"
+ROOT="${ROOT:-$HOME}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENVS_DIR="${ROOT}/envs"
 WORKSPACE_DIR="${ROOT}/workspace"
@@ -41,8 +41,8 @@ CLEAR_VENV="${CLEAR_VENV:-0}"
 REFRESH_DEEPGEMM_SRC="${REFRESH_DEEPGEMM_SRC:-0}"
 REFRESH_DEEPGEMM_BUILD="${REFRESH_DEEPGEMM_BUILD:-0}"
 
-GITHUB_PROXY="${GITHUB_PROXY:-http://proxy.example.invalid:8188}"
-PIP_PROXY="${PIP_PROXY:-http://proxy.example.invalid:3231/}"
+GITHUB_PROXY="${GITHUB_PROXY:-${https_proxy:-}}"
+PIP_PROXY="${PIP_PROXY:-${https_proxy:-}}"
 PIP_INDEX="${PIP_INDEX:-https://mirrors.aliyun.com/pypi/simple/}"
 CUDA_HOME_PATH="${CUDA_HOME_PATH:-/usr/local/cuda-12.9}"
 TORCH_CUDA="${TORCH_CUDA:-cu129}"

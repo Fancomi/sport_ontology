@@ -215,7 +215,7 @@ def call_vlm_raw(ep: VLMEndpoint, img_bytes: bytes, prompt: str,
 
 
 # ── POE 默认配置 ──────────────────────────────────────────────────────────────
-# 凭据不入仓：由环境变量提供（tools/install_all.sh 写入 .secrets.env，~/.bashrc 加载）
+# 凭据不入仓，由外部密钥管理工具注入环境变量。
 POE_API_KEY  = os.environ.get("POE_API_KEY", "")
 POE_BASE_URL = "https://api.poe.com/v1"
 MODEL        = "gemini-3.1-pro"

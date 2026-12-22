@@ -11,7 +11,7 @@ VLM), 并按时长剔除、写跨阶段共享黑名单。本工具刻意跳过�
 下载引擎复用 lib.yt_download (cookie×代理粘性绑定 + 失败分类), 口径与阶段二一致。
 
 用法:
-  export https_proxy=http://proxy.example.invalid:8188 http_proxy=http://proxy.example.invalid:8188
+  需要代理时由外部环境提供 YT_PROXY。
   DOMAIN=badminton python3 tools/channel_dump.py \
       --channel https://www.youtube.com/@BadmintonEuropeConf --name badminton_europe
   # 只列清单不下载 (确认数量):
@@ -33,7 +33,7 @@ from lib import config                      # noqa: E402
 from lib import yt_download as dl           # noqa: E402
 
 TABS = ("videos", "shorts", "streams")      # 三个页签互不相交, 并集才是「整个频道」
-PROXY = os.environ.get("YT_PROXY", "http://proxy.example.invalid:8188")
+PROXY = config.PROXY_POOL[0]
 DISK_LIMIT_GB = 200
 
 
@@ -43,11 +43,11 @@ def fetch_ids(channel: str, tab: str, timeout=900) -> list[str]:
     走 CLI 而非 python API: flat-playlist 遍历几千条时 CLI 更稳, 且失败只影响该页签。
     """
     url = f"{channel.rstrip('/')}/{tab}"
-    cmd = ["yt-dlp", "--proxy", PROXY, "--flat-playlist", "--skip-download",
+    cmd = ["yt-dlp", "--flat-playlist", "--skip-download",
            "--ignore-errors", "--print", "%(id)s", url]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
-                           env=os.environ.copy())
+                           env=dict(os.environ, http_proxy=PROXY, https_proxy=PROXY))
     except subprocess.TimeoutExpired:
         print(f"  [{tab}] 超时, 跳过", flush=True)
         return []

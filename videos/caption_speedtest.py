@@ -25,8 +25,7 @@ from lib import config
 
 REMOTE     = config.DOMAIN.remote_host
 REMOTE_DIR = config.DOMAIN.remote_videos + "_split"
-SSH_OPTS   = ("-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "
-              "-o Compression=no -o ConnectTimeout=10 -c aes128-gcm@openssh.com")
+SSH_OPTS   = config.SSH_OPTS
 SHM         = "/dev/shm/caption_speedtest"
 SPLIT_QUEUE = config.STATE_DIR / "3_split_queue.txt"
 TOTAL_CLIPS = 2_881_839

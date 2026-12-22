@@ -5,7 +5,7 @@
 ontology 沉淀 → 双闸终止。设计见 `docs/superpowers/specs/2026-07-08-taxonomy-discovery-loop-design.md`。
 
 ## 环境
-    source /srv/ontology/envs/dino/bin/activate
+    source "${DINO_VENV:-$HOME/envs/dino}/bin/activate"
     cd .../sport_ontology/prompt_lab
 
 ## 跑

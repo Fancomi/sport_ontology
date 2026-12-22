@@ -12,7 +12,7 @@
 #   bash run_qwen3_6_sgl.sh -p 8005 -g 4 -n 4 --deepgemm &
 #   wait
 
-ENVS_DIR="${ENVS_DIR:-/srv/ontology/envs}"
+ENVS_DIR="${ENVS_DIR:-$HOME/envs}"
 
 usage() {
     echo "用法: bash $0 [选项]"
@@ -73,7 +73,7 @@ fi
 # 将 venv/bin 加入 PATH（JIT 编译依赖 ninja/cmake 等工具）
 export PATH="$(dirname "$SGLANG_PYTHON"):${PATH}"
 
-MODEL=/srv/ontology/models/Qwen3.6-35B-A3B-FP8
+MODEL="${MODEL_DIR:-$HOME/models}/Qwen3.6-35B-A3B-FP8"
 SHM_MODEL=/dev/shm/models/$(basename "$MODEL")
 
 if [ ! -d "$SHM_MODEL" ]; then

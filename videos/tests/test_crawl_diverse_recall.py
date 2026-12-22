@@ -15,7 +15,7 @@ import json
 import os
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 HERE = Path(__file__).resolve().parent
 VIDEOS = HERE.parent
@@ -25,14 +25,11 @@ os.environ.setdefault("DOMAIN", "tennis")
 sys.path.insert(0, str(VIDEOS))
 sys.path.insert(0, str(VIDEOS.parent / "tools"))
 
-if "yt_dlp" not in sys.modules:
-    sys.modules["yt_dlp"] = MagicMock()
-
-
 def _load_crawl():
     spec = importlib.util.spec_from_file_location("crawl_recall_under_test", str(MODULE_PATH))
     m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
+    with patch.dict(sys.modules, yt_dlp=MagicMock()):
+        spec.loader.exec_module(m)
     return m
 
 

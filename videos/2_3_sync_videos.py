@@ -43,8 +43,7 @@ def run_cmd(args: list[str], env: dict, timeout: int | None = None) -> subproces
 def ssh_base(args) -> list[str]:
     return [
         "sshpass", "-e", "ssh",
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null",
+        "-o", "StrictHostKeyChecking=yes",
         "-o", "Compression=no",
         "-o", f"ControlMaster={args.control_master}",
         "-o", f"ControlPath={args.control_path}",
@@ -62,8 +61,7 @@ def ssh(args, env: dict, script: str, timeout: int | None = None) -> subprocess.
 def rsync_one(args, env: dict, src: Path, dst_name: str) -> subprocess.CompletedProcess:
     ssh_cmd = " ".join([
         "ssh",
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null",
+        "-o", "StrictHostKeyChecking=yes",
         "-o", "Compression=no",
         "-o", f"ControlMaster={args.control_master}",
         "-o", f"ControlPath={args.control_path}",
@@ -312,7 +310,6 @@ def parse_args():
     parser.add_argument("--remote", default=DEFAULT_REMOTE)
     parser.add_argument("--remote-dir", default=DEFAULT_REMOTE_DIR)
     parser.add_argument("--state-dir", default=DEFAULT_STATE_DIR)
-    parser.add_argument("--password", default=None, help="不推荐；优先用环境变量 SSHPASS")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--loop", action="store_true", help="持续循环发送新增文件")
     parser.add_argument("--interval", type=int, default=300, help="loop 模式每轮间隔秒数")
@@ -337,10 +334,8 @@ def parse_args():
 def main():
     args = parse_args()
     env = os.environ.copy()
-    if args.password:
-        env["SSHPASS"] = args.password
     if not env.get("SSHPASS"):
-        raise SystemExit("请设置 SSHPASS 环境变量（由 tools/install_all.sh 写入的 .secrets.env 提供）")
+        raise SystemExit("请通过外部密钥管理工具设置 SSHPASS")
 
     if not remote_prepare(args, env):
         raise SystemExit(1)

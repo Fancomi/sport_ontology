@@ -30,7 +30,7 @@ ENDPOINTS = {
     "J_sglang+NEXTN_fp8":   {"port": 8003, "model": "qwen3.6", "fw": "sglang",   "accel": "FP8+NEXTN"},
 }
 
-VIDEO_PATH = "/srv/ontology/datas/Test/taiji.mp4"
+VIDEO_PATH = os.path.expanduser(os.getenv("BENCH_VIDEO") or "~/.local/share/sport_ontology/Test/taiji.mp4")
 HOST = "127.0.0.1"
 TIMEOUT = 300
 WARMUP = 3
@@ -498,4 +498,3 @@ if __name__ == "__main__":
     save_results(results, str(base / args.output))
     print_summary(results)
     generate_markdown(results, str(base / "report" / "benchmark_report.md"))
-

@@ -74,7 +74,7 @@ def main():
         os.environ.pop(k, None)
     os.environ.setdefault("no_proxy", "127.0.0.1,localhost")
     if not os.environ.get("SSHPASS"):
-        sys.exit("请设置 SSHPASS 环境变量（由 tools/install_all.sh 写入的 .secrets.env 提供）")
+        sys.exit("请通过外部密钥管理工具设置 SSHPASS")
 
     eps = build_vlm_endpoints(args.host, parse_ports(args.port), max_conn=args.per_port + 16)
     if not eps:

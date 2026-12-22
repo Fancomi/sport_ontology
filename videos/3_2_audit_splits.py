@@ -353,7 +353,7 @@ def main():
         finalize()
         return
     if not os.environ.get("SSHPASS"):
-        sys.exit("请设置 SSHPASS 环境变量（由 tools/install_all.sh 写入的 .secrets.env 提供）")
+        sys.exit("请通过外部密钥管理工具设置 SSHPASS")
     if args.list:
         run_list(args)
     else:

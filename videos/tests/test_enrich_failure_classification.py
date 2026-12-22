@@ -133,6 +133,7 @@ def test_corrupt_json_is_transient(monkeypatch):
 def test_retries_rotate_across_proxies(monkeypatch):
     """单节点故障时固定代理重试无意义 —— 原实现只用 PROXY_POOL[0]。"""
     m = _load()
+    monkeypatch.setattr(m.config, "PROXY_POOL", [f"http://proxy{i}.example:80" for i in range(3)])
     used = []
 
     class _Opener:

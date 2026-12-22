@@ -1,32 +1,9 @@
-"""公共配置：根据系统用户名自动选择 DATA_ROOT。
+"""公共配置：显式指定仓库外的业务目录，不按系统用户名猜测。"""
 
-新增环境时，在 _USER_PATHS 中加一行即可。也可通过环境变量 DATA_ROOT 直接覆盖。
-"""
-
-import getpass, os
+import os
 from pathlib import Path
 
-_USER_PATHS = {
-    'provider':  '/srv/storage/DATAS/wiki_videos',
-    'root':   '/srv/ontology/datas/muscle_wiki',
-}
-
-def _resolve_data_root() -> Path:
-    # 1. 环境变量最优先
-    env = os.environ.get('DATA_ROOT')
-    if env:
-        return Path(env)
-    # 2. 按用户名查表
-    user = os.environ.get('USER') or os.environ.get('USERNAME') or getpass.getuser()
-    path = _USER_PATHS.get(user)
-    if path:
-        return Path(path)
-    raise RuntimeError(
-        f"未知用户 '{user}'，请在 tools/config.py 的 _USER_PATHS 中添加映射，"
-        f"或设置环境变量 DATA_ROOT"
-    )
-
-DATA_ROOT    = _resolve_data_root()
+DATA_ROOT    = Path(os.getenv('DATA_ROOT') or '~/.local/share/sport_ontology/muscle_wiki').expanduser()
 TOOLS_DIR    = Path(__file__).resolve().parent
 PROMPTS_DIR  = TOOLS_DIR / 'prompts'
 

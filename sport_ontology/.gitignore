@@ -9,3 +9,9 @@
 !.claude/**
 !.obsidian
 !.obsidian/**
+
+# 共享插件和主题，但不跟踪个人设置、工作区和会话。
+.claude/settings.local.json
+.claude/sessions/
+.obsidian/workspace*.json
+.obsidian/plugins/claudian/data.json

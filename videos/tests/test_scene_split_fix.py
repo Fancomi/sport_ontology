@@ -10,7 +10,7 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODULE_PATH = os.path.join(HERE, "..", "3_1_scene_split.py")
-FFBN_PATH = "/srv/ontology/llm_infer/llm_train/muscle_wiki/lib/fetch_frames_by_name.py"
+FFBN_PATH = os.getenv("FFBN_PATH", "")
 
 
 def load(path, name):

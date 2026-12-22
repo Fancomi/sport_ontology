@@ -7,7 +7,7 @@
 #   bash clean.sh --dir /path/to/book_md   # 指定目录（默认同 run.sh）
 #   bash clean.sh --dir /path/to/book_md --confirm
 
-DIR="/srv/ontology/datas/book_md"
+DIR="${BOOKS_DIR:-$HOME/.local/share/sport_ontology/book_md}"
 DRY_RUN=1
 
 for arg in "$@"; do

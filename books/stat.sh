@@ -27,5 +27,5 @@
 # python stat_pairs.py /srv/ontology/datas/book_md --dup
 
 # 指定输出路径
-python stat_pairs.py /srv/ontology/datas/book_md \
+python stat_pairs.py "${BOOKS_DIR:-$HOME/.local/share/sport_ontology/book_md}" \
   --csv data/stats.csv --dup --dup-csv data/dup.csv

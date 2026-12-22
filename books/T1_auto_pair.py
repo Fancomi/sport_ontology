@@ -17,6 +17,7 @@ import argparse
 import base64
 import csv
 import json
+import os
 import re
 import sys
 import time
@@ -29,7 +30,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
 from llm_client import LLMClient, parse_json_response
 
-BOOKS_DIR = Path('/srv/ontology/datas/book_md')
+BOOKS_DIR = Path(os.getenv('BOOKS_DIR') or '~/.local/share/sport_ontology/book_md').expanduser()
 REVIEW_CSV = Path(__file__).resolve().parent / 'data' / 'book_review_remain_20260508_185423.csv'
 IMG_MAX_SIDE = 1024
 CURSOR_CONTEXT_CHARS = 1800

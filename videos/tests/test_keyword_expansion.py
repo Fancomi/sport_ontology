@@ -182,7 +182,7 @@ def test_crawl_load_keywords_includes_generated(monkeypatch, tmp_path):
     from lib.domains import load_domain
 
     if "yt_dlp" not in sys.modules:
-        sys.modules["yt_dlp"] = MagicMock()
+        monkeypatch.setitem(sys.modules, "yt_dlp", MagicMock())
     spec = importlib.util.spec_from_file_location(
         "crawl_keywords_under_test", str(VIDEOS / "1_1_crawl.py"))
     crawl = importlib.util.module_from_spec(spec)
@@ -207,7 +207,7 @@ def test_crawl_load_keywords_unchanged_for_legacy_domain(monkeypatch, tmp_path):
     from lib.domains import load_domain
 
     if "yt_dlp" not in sys.modules:
-        sys.modules["yt_dlp"] = MagicMock()
+        monkeypatch.setitem(sys.modules, "yt_dlp", MagicMock())
     spec = importlib.util.spec_from_file_location(
         "crawl_keywords_legacy_under_test", str(VIDEOS / "1_1_crawl.py"))
     crawl = importlib.util.module_from_spec(spec)

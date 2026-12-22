@@ -14,7 +14,8 @@ def test_load_settings_reads_base_and_token(monkeypatch, tmp_path):
     assert tok == "tok123"
 
 
-def test_cache_hit_skips_call(tmp_path):
+def test_cache_hit_skips_call(monkeypatch, tmp_path):
+    monkeypatch.setattr(judge, "_load_settings", lambda _: ("https://example.org", "unused"))
     j = judge.Judge(cache_dir=tmp_path)
     calls = {"n": 0}
     def fake_call(prompt):

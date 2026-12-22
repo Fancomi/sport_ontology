@@ -9,10 +9,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-source /srv/ontology/envs/dino/bin/activate
+source "${DINO_VENV:-$HOME/envs/dino}/bin/activate"
 unset http_proxy https_proxy 2>/dev/null || true
 
-: "${SSHPASS:?请先设置 SSHPASS（由 tools/install_all.sh 写入的 .secrets.env 提供）}"
+: "${SSHPASS:?请通过外部密钥管理工具设置 SSHPASS}"
+: "${SPORT_REMOTE_HOST:?请指定已核验的 SSH 主机}"
 export SSHPASS
 export DOMAIN=${DOMAIN:-fitness}
 

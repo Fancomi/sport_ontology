@@ -8,14 +8,14 @@
 
 用法：python 2_5_merge_review.py [--lang cn|en] [--limit N] [--report PATH]
 """
-import argparse, json, re
+import argparse, json, os, re
 from pathlib import Path
 
 from config import DATA_ROOT
 import reslot_utils as ru
 
 FIELD = 'category_3_slotted_description'
-REVIEW = Path('/srv/ontology/datas/muscle_wiki_datas/final_review.json')
+REVIEW = Path(os.getenv('REVIEW_FILE') or DATA_ROOT.parent / 'muscle_wiki_datas/final_review.json').expanduser()
 
 
 def apply_review_changes(text: str, changes: list) -> tuple[str, list]:

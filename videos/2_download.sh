@@ -14,7 +14,7 @@ cd "$(dirname "$0")"
 
 TOTAL=${1:-1}
 RANK=${2:-0}
-source /srv/ontology/envs/dino/bin/activate
+source "${DINO_VENV:-$HOME/envs/dino}/bin/activate"
 unset http_proxy https_proxy
 
 export DOMAIN=${DOMAIN:-fitness}

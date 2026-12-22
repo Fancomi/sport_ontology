@@ -12,6 +12,8 @@ import os
 import sys
 from pathlib import Path
 
+import pytest
+
 HERE = Path(__file__).resolve().parent
 VIDEOS = HERE.parent
 
@@ -24,6 +26,50 @@ from lib import yt_download as dl  # noqa: E402
 # 一份「带完整登录态」的最小 cookie jar (Netscape 格式只需字段名可被检出即可)
 _AUTH_NAMES = ("LOGIN_INFO", "__Secure-1PSID", "SAPISID")
 _AUTHED_JAR = "".join(f"{n}\tv\n" for n in _AUTH_NAMES)
+
+
+@pytest.fixture(autouse=True)
+def synthetic_cookies(tmp_path, monkeypatch):
+    root = tmp_path / "origin"
+    root.mkdir()
+    names = ["first.txt", "second.txt"]
+    for name in names:
+        (root / name).write_text(_AUTHED_JAR, encoding="utf-8")
+    monkeypatch.setenv("YT_COOKIE_DIR", str(tmp_path))
+    monkeypatch.setenv("YT_COOKIE_NAMES", " ".join(names))
+    proxies = ["http://first.example:80", "http://second.example:80"]
+    origins, bindings = dl.cookie_settings(proxies)
+    monkeypatch.setattr(dl, "STICKY_PROXIES", proxies)
+    monkeypatch.setattr(dl, "COOKIE_ORIGINS", origins)
+    monkeypatch.setattr(dl, "COOKIE_PROXY", bindings)
+
+
+def test_no_private_settings(monkeypatch):
+    for key in ("YT_COOKIE_DIR", "YT_COOKIE_NAMES", "YT_PROXY_POOL", "YT_PROXY", "YT_HTTP_ONLY_PROXIES"):
+        monkeypatch.delenv(key, raising=False)
+    assert dl.config.proxy_settings() == ([""], [])
+    assert dl.cookie_settings([""]) == ([], [])
+    assert dl.proxy_label("") == "direct"
+
+
+def test_cookie_names_are_local_files(monkeypatch):
+    monkeypatch.setenv("YT_COOKIE_NAMES", "../first.txt")
+    with pytest.raises(ValueError, match="YT_COOKIE_NAMES"):
+        dl.cookie_settings([""])
+
+
+def test_download_error_hides_proxy(tmp_path, monkeypatch):
+    import urllib.request
+    proxy = "http://" + "sample:synthetic" + "@proxy.example:80"
+    monkeypatch.setattr(dl.config, "DOWNLOAD_POOL", [proxy])
+
+    def fail(*args, **kwargs):
+        raise OSError(proxy)
+
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open", fail)
+    with pytest.raises(RuntimeError, match="OSError") as err:
+        dl.config.download_with_proxy("https://example.org", tmp_path / "out")
+    assert "synthetic" not in str(err.value)
 
 
 # ── 失败分类: 纯函数, 无副作用 ──
@@ -91,10 +137,7 @@ def test_classify_is_case_insensitive_and_pure():
 
 def test_strong_cookie_bound_to_pickiest_proxy():
     """强号 (含 LOGIN_INFO) 必须 index 0 绑 proxy-A; 写反则弱号全灭。"""
-    if len(dl.COOKIE_ORIGINS) < 2:
-        import pytest
-        pytest.skip("环境只有一个 cookie 文件")
-    assert "account1" in str(dl.COOKIE_ORIGINS[0])
+    assert dl.COOKIE_ORIGINS[0].name == "first.txt"
     assert dl.COOKIE_PROXY[0] == dl.STICKY_PROXIES[0]
     assert len(set(dl.COOKIE_PROXY)) == len(dl.COOKIE_PROXY), "两账号不能共用一个 IP"
 
@@ -118,6 +161,7 @@ def test_cookie_jar_is_ephemeral_and_isolated():
     src = dl.COOKIE_ORIGINS[0]
     with dl._ephemeral_cookie(0) as jar1:
         assert jar1 != str(src), "不能直接把源文件交给 yt-dlp"
+        assert Path(jar1).stat().st_mode & 0o077 == 0
         assert Path(jar1).read_bytes() == src.read_bytes()
         with dl._ephemeral_cookie(0) as jar2:
             assert jar2 != jar1, "并发下两次取到同一路径会产生写竞争"
@@ -180,6 +224,7 @@ def test_cookie_is_authed_detects_missing_fields(tmp_path):
 
 
 def test_proxy_label_hides_credentials():
+    assert dl.proxy_label("http://" + "sample:synthetic" + "@proxy.example:80/?token=x") == "proxy.example:80"
     assert dl.proxy_label("http://node.example.invalid:8128") == "node.example.invalid:8128"
     assert dl.proxy_label("http://proxy.example.invalid:8188") == "proxy.example.invalid:8188"
 
@@ -265,9 +310,6 @@ def test_blocked_cools_down_proxy_and_releases_slot(tmp_path, monkeypatch):
 
 def test_same_id_always_picks_same_cookie(tmp_path):
     """同一 video_id 必须稳定落在同一 cookie/代理 —— 跨 IP 跳跃会触发会话异常。"""
-    if len(dl.COOKIE_ORIGINS) < 2:
-        import pytest
-        pytest.skip("环境只有一个 cookie 文件")
     picks = {dl.config.stable_mod("someVideoId", len(dl.COOKIE_ORIGINS)) for _ in range(20)}
     assert len(picks) == 1
 

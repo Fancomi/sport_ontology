@@ -184,11 +184,10 @@ sport_ontology 对比学习训练的视频-文本数据。一套引擎多领域�
 
 ## 环境与约定
 
-- **虚拟环境**：`/srv/ontology/envs/dino`，各入口脚本会自行 `source`。
+- **虚拟环境**：入口脚本使用 `DINO_VENV`，默认 `$HOME/envs/dino`。数据、代理和可选 Cookie 配置见[本机配置](../README.md#本机配置)。
 - **VLM 服务**：阶段1/2/3/4 都调用本地 sglang（多端口），通过 `../vllm_deploy/detect_ports.sh` 探测端口或 `--port` 显式指定。
-- **跨机**：阶段2 三机下载（peers 见 `lib/config.py`），阶段3/4 远端磁盘阵列 `user@node.example.invalid`（需 `SSHPASS`）。
+- **跨机**：默认单机，按领域设置 peers。远端步骤需设置 `SPORT_REMOTE_HOST`、`SPORT_REMOTE_ROOT` 和 `SSHPASS`，并预先核验 SSH 主机密钥。
 - **调 GPU 利用率**：务必按仓库根目录 `AGENTS.md` 的方法，用 `nvidia-smi pmon` 看自家 sglang 进程的 sm%，
   **不要**只信整卡 `utilization.gpu`。
 - **导入约定**：入口脚本通过 `sys.path` 注入当前目录后 `from lib import config` / `from lib.vlm_prompts import …`；
   跨目录的 VLM 客户端注入 `../tools` 后 `import llm_client`。
-

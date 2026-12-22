@@ -49,8 +49,8 @@ source "$(dirname "$0")/../vllm_deploy/detect_ports.sh" # 这里会将THINK转�
 # -w 16
 
 python build_dataset.py \
---src /srv/ontology/datas/book_md \
---out /srv/ontology/datas/book_20260508_clean/annotations \
+--src "${BOOKS_DIR:-$HOME/.local/share/sport_ontology/book_md}" \
+--out "${BOOK_ANNOTATIONS:-$HOME/.local/share/sport_ontology/book_20260508_clean/annotations}" \
 --allowlist data/book_review_remain_20260508_185423.csv \
 --source recaption \
 --val-ratio 0.10 \

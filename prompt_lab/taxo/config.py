@@ -1,11 +1,12 @@
 """taxo 全局配置。一处改, 全局生效。换数据源/端点/阈值都在这里。"""
+import os
 from pathlib import Path
 
 TAXO_DIR = Path(__file__).resolve().parent
 RUNS_DIR = TAXO_DIR / "runs"
 
 # ── 数据源 ────────────────────────────────────────────────
-DATA_ROOT = Path("/srv/ontology/datas")
+DATA_ROOT = Path(os.getenv("SPORT_DATA_ROOT") or "~/.local/share/sport_ontology").expanduser()
 COCO_SPLIT = "val2014"          # val 集较小, 原型够用
 COCO_IMAGES = DATA_ROOT / "coco" / "images" / COCO_SPLIT
 COCO_CAPTIONS = DATA_ROOT / "coco" / "annotations" / "captions_val2014.json"
